@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KANA Route Animation Composer</title>
+    <link rel="stylesheet" href="./src/styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <img class="brand-logo" src="./assets/kana-logo.png" alt="KanaWorks_AI logo" />
+          <div>
+            <h1 data-i18n="appTitle">KANA Route Animation Composer</h1>
+            <p id="statusText">Loading assets</p>
+          </div>
+          <a class="follow-button" href="https://x.com/KanaWorks_AI" target="_blank" rel="noopener noreferrer">
+            Want more? Follow me
+          </a>
+        </div>
+
+        <div class="transport" aria-label="Playback controls" data-i18n-aria="playbackControls">
+          <button id="playButton" class="primary-button" type="button">Play</button>
+          <button id="resetButton" type="button" data-i18n="reset">Reset</button>
+          <button id="routeToggleButton" class="route-toggle is-on" type="button" aria-pressed="true">Routes: On</button>
+          <button id="helpButton" class="help-button" type="button" aria-label="Help" data-i18n-aria="help">?</button>
+          <label class="timeline">
+            <span id="timeLabel">0.0 / 10.0s</span>
+            <input id="timeSlider" type="range" min="0" max="10" step="0.01" value="0" />
+          </label>
+          <label class="download-type">
+            <span data-i18n="downloadType">Download</span>
+            <select id="downloadTypeInput">
+              <option value="webm" data-i18n="downloadWebm">WebM video</option>
+              <option value="png" data-i18n="downloadPng">PNG frame</option>
+              <option value="jpeg" data-i18n="downloadJpeg">JPEG frame</option>
+            </select>
+          </label>
+          <button id="recordButton" type="button">Record video</button>
+          <a id="downloadLink" class="download-link" hidden>Save</a>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="stage-panel" aria-label="Route canvas" data-i18n-aria="routeCanvas">
+          <canvas id="stageCanvas"></canvas>
+          <div class="stage-badge">
+            <span id="activeBadgeDot"></span>
+            <span id="activeBadgeText">Piece 1 route</span>
+          </div>
+        </section>
+
+        <aside class="control-panel">
+          <section class="control-section">
+            <div class="section-heading">
+              <h2 data-i18n="materials">Assets</h2>
+            </div>
+            <input id="backgroundInput" type="file" accept="image/*,video/*" hidden />
+            <button id="backgroundButton" type="button" data-i18n="changeBackground">Change background</button>
+            <label>
+              <span data-i18n="language">Language</span>
+              <select id="languageInput">
+                <option value="en">English</option>
+                <option value="ja">日本語</option>
+                <option value="zh">中文</option>
+              </select>
+            </label>
+            <div class="compact-row">
+              <label>
+                <span data-i18n="duration">Duration</span>
+                <input id="durationInput" type="number" min="5" max="15" step="0.1" value="10" />
+                <input id="durationRangeInput" type="range" min="5" max="15" step="0.1" value="10" />
+              </label>
+              <label class="toggle-line">
+                <input id="showRoutesInput" type="checkbox" checked />
+                <span data-i18n="showRoutes">Routes</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <div class="section-heading">
+              <h2 data-i18n="pieces">Pieces</h2>
+            </div>
+            <div id="pieceTabs" class="piece-tabs" role="tablist" aria-label="Choose piece" data-i18n-aria="choosePiece"></div>
+            <input id="pieceInput" type="file" accept="image/*" multiple hidden />
+            <div class="button-row piece-actions">
+              <button id="pieceButton" type="button" data-i18n="changePiece">Change piece</button>
+              <button id="addPieceButton" type="button" data-i18n="addPiece">Add piece</button>
+              <button id="deletePieceButton" type="button" data-i18n="deletePiece">Delete piece</button>
+            </div>
+            <div class="compact-row">
+              <label>
+                <span data-i18n="name">名称</span>
+                <input id="pieceNameInput" type="text" maxlength="16" />
+              </label>
+              <label>
+                <span data-i18n="color">颜色</span>
+                <input id="pieceColorInput" type="color" />
+              </label>
+            </div>
+            <div class="compact-row">
+              <label class="toggle-line">
+                <input id="pieceVisibleInput" type="checkbox" checked />
+                <span data-i18n="visible">显示</span>
+              </label>
+              <label class="toggle-line">
+                <input id="removeWhiteInput" type="checkbox" checked />
+                <span data-i18n="removeWhite">去白底</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="control-section">
+            <div class="section-heading">
+              <h2 data-i18n="route">路线</h2>
+            </div>
+            <label class="toggle-line edit-toggle">
+              <input id="editModeInput" type="checkbox" checked />
+              <span data-i18n="editRoute">编辑路线</span>
+            </label>
+            <div class="button-row">
+              <button id="undoPointButton" type="button" data-i18n="undoPoint">撤销点</button>
+              <button id="clearRouteButton" type="button" data-i18n="clearRoute">清空路线</button>
+            </div>
+            <button id="resetRoutesButton" type="button" data-i18n="resetRoutes">恢复示例路线</button>
+          </section>
+
+          <section class="control-section">
+            <div class="section-heading">
+              <h2 data-i18n="speed">速度</h2>
+            </div>
+            <label>
+              <span data-i18n="curve">曲线</span>
+              <select id="curveInput">
+                <option value="linear" data-i18n="curveLinear">匀速</option>
+                <option value="easeOut" data-i18n="curveEaseOut">先快后慢</option>
+                <option value="easeIn" data-i18n="curveEaseIn">先慢后快</option>
+                <option value="pauseSprint" data-i18n="curvePauseSprint">中途停顿再冲刺</option>
+              </select>
+            </label>
+            <div class="compact-row">
+              <label>
+                <span data-i18n="delay">出发秒</span>
+                <input id="delayInput" type="number" min="0" max="9.9" step="0.1" />
+              </label>
+              <label>
+                <span data-i18n="arrival">到达秒</span>
+                <input id="arrivalInput" type="number" min="0.1" max="10" step="0.1" />
+              </label>
+            </div>
+            <label class="range-line">
+              <span><span data-i18n="scale">尺寸</span> <output id="scaleOutput">8.0%</output></span>
+              <input id="scaleInput" type="range" min="3" max="18" step="0.1" />
+            </label>
+            <label class="range-line">
+              <span><span data-i18n="power">强度</span> <output id="powerOutput">2.0</output></span>
+              <input id="powerInput" type="range" min="1" max="6" step="0.1" />
+            </label>
+            <div id="pauseControls" class="pause-controls">
+              <label class="range-line">
+                <span><span data-i18n="pauseAt">停顿秒</span> <output id="pauseAtOutput">3.0</output></span>
+                <input id="pauseAtInput" type="range" min="0" max="9" step="0.1" />
+              </label>
+              <label class="range-line">
+                <span><span data-i18n="pauseFor">停顿时长</span> <output id="pauseForOutput">1.0</output></span>
+                <input id="pauseForInput" type="range" min="0" max="6" step="0.1" />
+              </label>
+              <label class="range-line">
+                <span><span data-i18n="pauseProgress">停顿位置</span> <output id="pauseProgressOutput">45%</output></span>
+                <input id="pauseProgressInput" type="range" min="5" max="90" step="1" />
+              </label>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <dialog id="helpDialog" class="help-dialog" aria-labelledby="helpTitle">
+      <div class="help-dialog-header">
+        <h2 id="helpTitle" data-i18n="helpTitle">Quick guide</h2>
+        <button
+          id="helpCloseButton"
+          class="help-close-button"
+          type="button"
+          aria-label="Close"
+          data-i18n-aria="close"
+        >
+          x
+        </button>
+      </div>
+      <ol class="help-list">
+        <li data-i18n="helpStep1">Upload a background image or video, then choose up to 3 pieces.</li>
+        <li data-i18n="helpStep2">Select a piece, keep route editing on, and click the canvas to draw its route.</li>
+        <li data-i18n="helpStep3">At 0 seconds, drag the piece or first route point to move its start position.</li>
+        <li data-i18n="helpStep4">Adjust duration, size, start time, arrival time, and speed curve for each piece.</li>
+        <li data-i18n="helpStep5">Preview with Play, hide routes if needed, then download WebM, PNG, or JPEG.</li>
+      </ol>
+    </dialog>
+
+    <script type="module" src="./src/app.js"></script>
+  </body>
+</html>
